@@ -26,6 +26,8 @@ impl<T> RawVec<T> {
     ///
     /// `RawVec` created from `vec` does not drop allocation of the vec when it is dropped.
     /// Must call [`AsOwningSlice::drop_allocation`] to prevent memory leaks.
+    ///
+    /// [`AsOwningSlice::drop_allocation`]: crate::implementations::jagged_arrays::owned::raw_vec::AsOwningSlice::drop_allocation
     pub unsafe fn new_from_vec(vec: Vec<T>) -> Self {
         let raw = Self {
             ptr: vec.as_ptr(),

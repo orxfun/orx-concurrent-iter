@@ -7,7 +7,7 @@ mod raw_slice;
 mod reference;
 mod slices;
 
-pub use as_raw_slice::AsRawSlice;
+pub use as_raw_slice::{AsOwningSlice, AsRawSlice};
 pub use as_slice::AsSlice;
 pub use index::JaggedIndex;
 pub use indexer::JaggedIndexer;
