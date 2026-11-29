@@ -111,7 +111,6 @@ fn raw_jagged_drop_drops_remaining_elements_in_later_arrays() {
             vec![tracked()],
         ],
         GeneralJaggedIndexer,
-        Some(5),
     );
 
     let taken = unsafe { jagged.take(0) }.expect("the first element must exist");
