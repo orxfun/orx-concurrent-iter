@@ -4,8 +4,13 @@ use crate::implementations::jagged_arrays::owned::{
 use crate::{ChunkPuller, ConcurrentIter, ExactSizeConcurrentIter};
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
+use core::num::NonZeroUsize;
 use orx_concurrent_bag::ConcurrentBag;
 use test_case::test_matrix;
+
+fn pos(x: usize) -> NonZeroUsize {
+    NonZeroUsize::new(x).unwrap()
+}
 
 #[cfg(miri)]
 const N: usize = 11;
@@ -28,7 +33,7 @@ fn get_matrix(n: usize) -> Vec<Vec<String>> {
 fn enumeration() {
     let n = 2;
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     assert_eq!(iter.next(), Some(10.to_string()));
@@ -48,7 +53,7 @@ fn enumeration() {
 fn size_hint() {
     let n = 5;
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let mut n = n * n;
@@ -59,7 +64,7 @@ fn size_hint() {
         n -= 1;
     }
 
-    let mut chunks_iter = iter.chunk_puller(7);
+    let mut chunks_iter = iter.chunk_puller(pos(7));
 
     assert_eq!(iter.size_hint(), (n, Some(n)));
     assert_eq!(iter.len(), n);
@@ -88,13 +93,13 @@ fn size_hint() {
 fn size_hint_skip_to_end() {
     let n = 5;
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     for _ in 0..10 {
         let _ = iter.next();
     }
-    let mut chunks_iter = iter.chunk_puller(7);
+    let mut chunks_iter = iter.chunk_puller(pos(7));
     let _ = chunks_iter.pull();
 
     assert_eq!(iter.len(), 8);
@@ -107,7 +112,7 @@ fn size_hint_skip_to_end() {
 fn empty(nt: usize) {
     let n = 0;
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     std::thread::scope(|s| {
@@ -116,11 +121,11 @@ fn empty(nt: usize) {
                 assert!(iter.next().is_none());
                 assert!(iter.next().is_none());
 
-                let mut puller = iter.chunk_puller(5);
+                let mut puller = iter.chunk_puller(pos(5));
                 assert!(puller.pull().is_none());
                 assert!(puller.pull().is_none());
 
-                let mut iter = iter.chunk_puller(5).flattened();
+                let mut iter = iter.chunk_puller(pos(5)).flattened();
                 assert!(iter.next().is_none());
                 assert!(iter.next().is_none());
             });
@@ -131,7 +136,7 @@ fn empty(nt: usize) {
 #[test_matrix([0, 2, N], [1, 2, 4])]
 fn next(n: usize, nt: usize) {
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let bag = ConcurrentBag::new();
@@ -161,7 +166,7 @@ fn next(n: usize, nt: usize) {
 #[test_matrix([0, 2, N], [1, 2, 4])]
 fn next_with_idx(n: usize, nt: usize) {
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let bag = ConcurrentBag::new();
@@ -191,7 +196,7 @@ fn next_with_idx(n: usize, nt: usize) {
 #[test_matrix([0, 2, N], [1, 2, 4])]
 fn item_puller(n: usize, nt: usize) {
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let bag = ConcurrentBag::new();
@@ -221,7 +226,7 @@ fn item_puller(n: usize, nt: usize) {
 #[test_matrix( [0, 2, N], [1, 2, 4])]
 fn item_puller_with_idx(n: usize, nt: usize) {
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let bag = ConcurrentBag::new();
@@ -251,7 +256,7 @@ fn item_puller_with_idx(n: usize, nt: usize) {
 #[test_matrix([0, 2, N], [1, 2, 4])]
 fn chunk_puller(n: usize, nt: usize) {
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let bag = ConcurrentBag::new();
@@ -262,7 +267,7 @@ fn chunk_puller(n: usize, nt: usize) {
                 num_spawned.push(true);
                 while num_spawned.len() < nt {} // allow all threads to be spawned
 
-                let mut puller = iter.chunk_puller(7);
+                let mut puller = iter.chunk_puller(pos(7));
 
                 while let Some(chunk) = puller.pull() {
                     assert!(chunk.len() <= 7);
@@ -285,7 +290,7 @@ fn chunk_puller(n: usize, nt: usize) {
 #[test_matrix([0, 2, N], [1, 2, 4])]
 fn chunk_puller_with_idx(n: usize, nt: usize) {
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let bag = ConcurrentBag::new();
@@ -296,7 +301,7 @@ fn chunk_puller_with_idx(n: usize, nt: usize) {
                 num_spawned.push(true);
                 while num_spawned.len() < nt {} // allow all threads to be spawned
 
-                let mut puller = iter.chunk_puller(7);
+                let mut puller = iter.chunk_puller(pos(7));
 
                 while let Some((begin_idx, chunk)) = puller.pull_with_idx() {
                     assert!(chunk.len() <= 7);
@@ -319,7 +324,7 @@ fn chunk_puller_with_idx(n: usize, nt: usize) {
 #[test_matrix([0, 2, N], [1, 2, 4])]
 fn flattened_chunk_puller(n: usize, nt: usize) {
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let bag = ConcurrentBag::new();
@@ -330,7 +335,7 @@ fn flattened_chunk_puller(n: usize, nt: usize) {
                 num_spawned.push(true);
                 while num_spawned.len() < nt {} // allow all threads to be spawned
 
-                for x in iter.chunk_puller(7).flattened() {
+                for x in iter.chunk_puller(pos(7)).flattened() {
                     bag.push(x);
                 }
             });
@@ -348,7 +353,7 @@ fn flattened_chunk_puller(n: usize, nt: usize) {
 #[test_matrix([0, 2, N], [1, 2, 4])]
 fn flattened_chunk_puller_with_idx(n: usize, nt: usize) {
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let bag = ConcurrentBag::new();
@@ -359,7 +364,7 @@ fn flattened_chunk_puller_with_idx(n: usize, nt: usize) {
                 num_spawned.push(true);
                 while num_spawned.len() < nt {} // allow all threads to be spawned
 
-                for x in iter.chunk_puller(7).flattened_with_idx() {
+                for x in iter.chunk_puller(pos(7)).flattened_with_idx() {
                     bag.push(x);
                 }
             });
@@ -377,7 +382,7 @@ fn flattened_chunk_puller_with_idx(n: usize, nt: usize) {
 #[test_matrix([0, 2, N], [1, 2, 4])]
 fn skip_to_end(n: usize, nt: usize) {
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let until = (n * n) / 2;
@@ -403,7 +408,7 @@ fn skip_to_end(n: usize, nt: usize) {
                         }
                     }
                     _ => {
-                        for num in con_iter.chunk_puller(7).flattened() {
+                        for num in con_iter.chunk_puller(pos(7)).flattened() {
                             match num.parse::<usize>().expect("") < until + 10 {
                                 true => _ = con_bag.push(num),
                                 false => con_iter.skip_to_end(),
@@ -426,7 +431,7 @@ fn skip_to_end(n: usize, nt: usize) {
 #[test_matrix([0, 2, N], [1, 2, 4], [0, N * N / 2, N * N])]
 fn into_seq_iter(n: usize, nt: usize, until: usize) {
     let matrix = get_matrix(n);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n), Some(n * n));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(n));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     let bag = ConcurrentBag::new();
@@ -451,7 +456,7 @@ fn into_seq_iter(n: usize, nt: usize, until: usize) {
                             }
                         }
                         _ => {
-                            let mut iter = con_iter.chunk_puller(7);
+                            let mut iter = con_iter.chunk_puller(pos(7));
                             while let Some(chunk) = iter.pull() {
                                 let mut do_break = false;
                                 for num in chunk {
@@ -488,14 +493,14 @@ fn pull_too_many(pulled_before: usize, by_idx: bool) {
     let m = 35;
     let n = m * m; // 1225
     let matrix = get_matrix(m);
-    let jagged = RawJagged::new(matrix, MatrixIndexer::new(m), Some(m * m));
+    let jagged = RawJagged::new(matrix, MatrixIndexer::new(m));
     let iter = ConIterJaggedOwned::new(jagged, 0);
 
     for _ in 0..pulled_before {
         _ = iter.next();
     }
 
-    let mut puller = iter.chunk_puller_by(usize::MAX, 0);
+    let mut puller = iter.chunk_puller_by(pos(usize::MAX), 0);
     let remaining = match by_idx {
         false => puller.pull().map(|iter| iter.count()),
         true => puller.pull_with_idx().map(|(_, iter)| iter.count()),
