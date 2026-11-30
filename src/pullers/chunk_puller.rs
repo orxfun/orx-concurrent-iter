@@ -1,7 +1,8 @@
 use crate::pullers::{FlattenedChunkPuller, FlattenedEnumeratedChunkPuller};
 
-/// A chunk puller which is created from and linked to and pulls its elements
-/// from a [`ConcurrentIter`].
+/// A chunk puller which is created from a [`ConcurrentIter`].
+/// The puller is linked to and pulls its elements in positive-sized chunks
+/// from the concurrent iterator.
 ///
 /// It can be created using the [`chunk_puller`] method of a concurrent iterator
 /// by providing a desired chunk size.
