@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.0.0](https://github.com/orxfun/orx-concurrent-iter/compare/v5.0.0...v6.0.0) - 2026-11-30
+
+### Fixed
+
+- chunk puller doc revision ([#107](https://github.com/orxfun/orx-concurrent-iter/pull/107))
+
+### Other
+
+- Fix  prevent zero sized chunks ([#104](https://github.com/orxfun/orx-concurrent-iter/pull/104)) ([#106](https://github.com/orxfun/orx-concurrent-iter/pull/106))
+
 ## [5.0.0](https://github.com/orxfun/orx-concurrent-iter/compare/v4.3.1...v5.0.0) - 2026-09-10
 
 ### Added
